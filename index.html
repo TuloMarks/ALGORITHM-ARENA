@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithm Arena // Custom Duel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #0f172a, #020617);
+            min-height: 100vh;
+            color: white;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+        }
+        .code-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #9cdcfe;
+            font-family: 'Fira Code', monospace;
+            resize: none;
+            outline: none;
+        }
+        .code-input:focus { border-color: #3b82f6; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-10 flex flex-col md:flex-row justify-between items-end gap-4">
+            <div>
+                <h1 class="text-4xl font-black tracking-tighter bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">
+                    ALGORITHM ARENA V2
+                </h1>
+                <p class="text-slate-500">Paste your logic. Benchmark the truth.</p>
+            </div>
+            <div class="glass px-6 py-3 flex items-center gap-4">
+                <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Items: <span id="sizeVal" class="text-blue-400">500,000</span></span>
+                <input type="range" id="sizeRange" min="1000" max="1000000" step="1000" value="500000" class="accent-blue-500">
+                <button onclick="runDuel()" class="bg-blue-600 px-6 py-2 rounded-lg font-bold hover:bg-blue-500 transition-all active:scale-95">RUN TEST</button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <div class="glass p-6 border-t-4 border-t-amber-500">
+                <div class="flex justify-between mb-4">
+                    <span class="text-amber-500 font-mono text-xs font-bold uppercase tracking-widest">Algorithm A (Human)</span>
+                    <span id="timeA" class="font-mono text-blue-400 font-bold">0.00ms</span>
+                </div>
+                <textarea id="codeA" class="code-input w-full h-64 p-4 rounded-xl mb-2">
+// Function: (arr, target) => index
+for (let i = 0; i < arr.length; i++) {
+  if (arr[i] === target) return i;
+}
+return -1;</textarea>
+            </div>
+
+            <div class="glass p-6 border-t-4 border-t-emerald-500">
+                <div class="flex justify-between mb-4">
+                    <span class="text-emerald-500 font-mono text-xs font-bold uppercase tracking-widest">Algorithm B (AI)</span>
+                    <span id="timeB" class="font-mono text-blue-400 font-bold">0.00ms</span>
+                </div>
+                <textarea id="codeB" class="code-input w-full h-64 p-4 rounded-xl mb-2">
+// Function: (arr, target) => index
+let low = 0, high = arr.length - 1;
+while (low <= high) {
+  let mid = (low + high) >> 1;
+  if (arr[mid] === target) return mid;
+  if (arr[mid] < target) low = mid + 1;
+  else high = mid - 1;
+}
+return -1;</textarea>
+            </div>
+
+        </div>
+
+        <div id="results" class="mt-8 glass p-6 hidden">
+            <h3 class="text-center text-slate-400 font-medium italic" id="verdict"></h3>
+        </div>
+    </div>
+
+    <script>
+        const sizeRange = document.getElementById('sizeRange');
+        const sizeVal = document.getElementById('sizeVal');
+        
+        sizeRange.addEventListener('input', (e) => sizeVal.innerText = Number(e.target.value).toLocaleString());
+
+        function runDuel() {
+            const n = parseInt(sizeRange.value);
+            const data = Array.from({length: n}, (_, i) => i);
+            const target = n - 1; // Worst case
+
+            const timeA = benchmark(document.getElementById('codeA').value, data, target);
+            const timeB = benchmark(document.getElementById('codeB').value, data, target);
+
+            document.getElementById('timeA').innerText = `${timeA.toFixed(4)}ms`;
+            document.getElementById('timeB').innerText = `${timeB.toFixed(4)}ms`;
+
+            const results = document.getElementById('results');
+            results.classList.remove('hidden');
+            
+            const winner = timeA < timeB ? 'Algorithm A' : 'Algorithm B';
+            const diff = timeA < timeB ? (timeB/timeA).toFixed(1) : (timeA/timeB).toFixed(1);
+            
+            document.getElementById('verdict').innerHTML = 
+                `${winner} is <span class="text-white font-bold">${diff}x</span> faster at this scale.`;
+        }
+
+        function benchmark(codeStr, arr, target) {
+            try {
+                // Creates a dynamic function from the textarea string
+                const userFn = new Function('arr', 'target', codeStr);
+                
+                const start = performance.now();
+                userFn(arr, target);
+                const end = performance.now();
+                
+                return end - start;
+            } catch (e) {
+                alert("Error in your code: " + e.message);
+                return 0;
+            }
+        }
+    </script>
+</body>
+</html>
